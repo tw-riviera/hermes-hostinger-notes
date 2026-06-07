@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hermes Workspace 登入迴圈 — 完整 Case Study</title>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --surface: #111827;
+      --surface-2: #1f2937;
+      --accent: #ffac02;
+      --accent-2: #3b82f6;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --text: #f8f1e3;
+      --text-muted: #9cb2ae;
+      --border: #374151;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      line-height: 1.7;
+    }
+    .container { max-width: 880px; margin: 0 auto; padding: 40px 20px; }
+    h1 { font-size: 2.2rem; margin-bottom: 0.3em; color: var(--accent); }
+    .subtitle { color: var(--text-muted); font-size: 1.05rem; margin-bottom: 2em; }
+    h2 {
+      font-size: 1.4rem;
+      margin-top: 2.2em;
+      padding-bottom: 0.4em;
+      border-bottom: 1px solid var(--border);
+      color: var(--accent-2);
+    }
+    h3 { font-size: 1.15rem; color: var(--text); margin-top: 1.6em; }
+    .callout {
+      background: var(--surface);
+      border-left: 4px solid var(--accent);
+      padding: 16px 20px;
+      border-radius: 8px;
+      margin: 1.2em 0;
+    }
+    .callout.danger { border-left-color: var(--danger); }
+    .callout.success { border-left-color: var(--success); }
+    code {
+      background: #1a2332;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 0.92em;
+      color: #fbbf24;
+    }
+    pre {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+    pre code { background: none; padding: 0; color: #e5e7eb; }
+    .keyword { color: #c678dd; }
+    .string { color: #98c379; }
+    .comment { color: #5c6370; font-style: italic; }
+    .number { color: #d19a66; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1em 0;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+    }
+    th { background: var(--surface-2); color: var(--accent); }
+    tr:nth-child(even) { background: var(--surface); }
+    .step {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      margin: 1em 0;
+      padding: 16px;
+      background: var(--surface);
+      border-radius: 10px;
+    }
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #000;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .step-content { flex: 1; }
+    .toggle {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin: 0.6em 0;
+      overflow: hidden;
+    }
+    .toggle-header {
+      padding: 14px 18px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+    }
+    .toggle-header:hover { background: #283141; }
+    .toggle-body {
+      padding: 0 18px;
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.25s ease, padding 0.25s ease;
+    }
+    .toggle.open .toggle-body { padding: 0 18px 18px; max-height: 1200px; }
+    .chevron { transition: transform 0.2s; }
+    .toggle.open .chevron { transform: rotate(180deg); }
+    .diagram {
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px;
+      margin: 1em 0;
+      text-align: center;
+    }
+    .diagram img { max-width: 100%; border-radius: 6px; }
+    .diagram-caption {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 8px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-right: 6px;
+    }
+    .tag-http { background: #22c55e22; color: var(--success); border: 1px solid var(--success); }
+    .tag-bug { background: #ef444422; color: var(--danger); border: 1px solid var(--danger); }
+    .tag-fix { background: #3b82f622; color: var(--accent-2); border: 1px solid var(--accent-2); }
+    footer {
+      margin-top: 3em;
+      padding-top: 1.5em;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Hermes Workspace 登入迴圈</h1>
+    <p class="subtitle">一次由「上到網但入唔到」到成功 login 嘅完整 debug 旅程</p>
+
+    <div class="callout">
+      <strong>TL;DR</strong><br>
+      Hostinger 一鍵部署後，Workspace UI 用 HTTP 訪問，但後端設定 <code>COOKIE_SECURE=1</code>，瀏覽器會丟棄 Secure Cookie，導致登入後立即被踢出。解法：改 <code>COOKIE_SECURE: '0'</code> 並重啟 container。
+    </div>
+
+    <h2>1. 環境架構</h2>
+    <p>Hostinger 一鍵部署會建立兩個 Docker container：</p>
+    <table>
+      <tr><th>Container</th><th>IP</th><th>服務</th><th>Port</th></tr>
+      <tr><td><code>hermes-agent</code></td><td>172.16.1.2</td><td>Hermes Agent Dashboard + API</td><td>9119</td></tr>
+      <tr><td><code>hermes-workspace</code></td><td>172.16.1.3</td><td>Hermes Workspace UI (SPA)</td><td>3000 → 32776</td></tr>
+    </table>
+    <p>Workspace frontend 用相對路徑 <code>/api/...</code> 打 API，workspace server 會將 <code>/api/*</code> proxy 去 <code>http://hermes-agent:9119</code>。</p>
+
+    <h2>2. 症狀（Symptom）</h2>
+    <ul>
+      <li>Browser 可以開到 Workspace 登入頁面</li>
+      <li>輸入密碼後顯示 loading</li>
+      <li>Loading 完又彈返去登入畫面</li>
+      <li>沒有明顯錯誤訊息</li>
+    </ul>
+
+    <h2>3. 診斷過程</h2>
+
+    <div class="toggle open">
+      <div class="toggle-header" onclick="this.parentElement.classList.toggle('open')">
+        <span>Step 1 — 確認服務本身正常</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="toggle-body">
+        <p>喺 agent container 入面測試 dashboard：</p>
+        <pre><code>curl -s -o /dev/null -w "%{http_code}" http://localhost:9119/
+<span class="comment"># 200 ✅</span></code></pre>
+        <p>喺 workspace container 入面測試 workspace UI：</p>
+        <pre><code>curl -s -o /dev/null -w "%{http_code}" http://hermes-workspace:3000/
+<span class="comment"># 200 ✅</span></code></pre>
+        <p><strong>結論：</strong>兩個服務本身都 running，問題唔係服務死咗。</p>
+      </div>
+    </div>
+
+    <div class="toggle open">
+      <div class="toggle-header" onclick="this.parentElement.classList.toggle('open')">
+        <span>Step 2 — 測試 API login</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="toggle-body">
+        <p>喺 workspace container 直接 call API：</p>
+        <pre><code>curl -s -D - http://localhost:3000/api/auth \
+  -X POST \
+  -H "Content-Type: application/json" \
+  -d '{"password":"Ilovejesus1314"}'</code></pre>
+        <p>Response：</p>
+        <pre><code>HTTP/1.1 200 OK
+content-type: application/json
+set-cookie: claude-auth=...; HttpOnly; <span class="keyword">Secure</span>; SameSite=Strict; Path=/; Max-Age=2592000</code></pre>
+        <p><strong>發現：</strong>login 本身成功，但 cookie 設了 <code>Secure</code> flag。</p>
+      </div>
+    </div>
+
+    <div class="toggle open">
+      <div class="toggle-header" onclick="this.parentElement.classList.toggle('open')">
+        <span>Step 3 — 理解 Secure Cookie 陷阱</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="toggle-body">
+        <p>當 cookie 有 <code>Secure</code> attribute，瀏覽器只會喺 <strong>HTTPS</strong> 連線傳送呢個 cookie。</p>
+        <p>你而用 <code>http://76.13.216.229:32776</code>（plain HTTP），瀏覽器會 <strong>靜默丟棄</strong>呢個 cookie。</p>
+        <p>結果：</p>
+        <ol>
+          <li>你輸入密碼 → server return 200 + set cookie</li>
+          <li>Browser 見到 Secure → 「呢個 cookie 唔啱用，drop 咗佢」</li>
+          <li>跟住頁面跳轉 → 冇 cookie → server 以為你未登入</li>
+          <li>彈返 login 畫面</li>
+        </ol>
+        <div class="callout danger">
+          呢個問題最狡猾嘅地方係：server log 完全唔會顯示錯誤，因為 server 正常運作，錯誤發生在瀏覽器內部。
+        </div>
+      </div>
+    </div>
+
+    <h2>4. 解法</h2>
+
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <strong>修改 docker-compose.yml</strong>
+        <p>喺 host 機（VPS）搵到 compose file：</p>
+        <pre><code>/docker/hermes-workspace-ip6f/docker-compose.yml</code></pre>
+        <p>將呢行：</p>
+        <pre><code>COOKIE_SECURE: '1'</code></pre>
+        <p>改做：</p>
+        <pre><code>COOKIE_SECURE: '0'</code></pre>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <strong>重啟 workspace container</strong>
+        <pre><code>cd /docker/hermes-workspace-ip6f/
+docker compose up -d hermes-workspace</code></pre>
+        <p>注意：Docker 可能會分配新 port（例如 32775 → 32776），要用 <code>docker ps</code> 確認。</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <strong>清瀏覽器 cookie 再試</strong>
+        <p>F12 → Application → Cookies → 刪除所有 cookie，然後 hard refresh（Ctrl+Shift+R），再 login。</p>
+      </div>
+    </div>
+
+    <h2>5. 核心概念筆記</h2>
+
+    <h3>5.1 Cookie Secure Flag</h3>
+    <table>
+      <tr><th>設定</th><th>HTTP 行為</th><th>HTTPS 行為</th></tr>
+      <tr><td><code>Secure</code></td><td>Browser 不傳送</td><td>正常傳送</td></tr>
+      <tr><td>無 <code>Secure</code></td><td>正常傳送</td><td>正常傳送</td></tr>
+    </table>
+    <p>生產環境用 HTTPS 一定要開 <code>Secure</code>；但 plain HTTP 環境一定要關。</p>
+
+    <h3>5.2 Docker Port Mapping</h3>
+    <p>compose 入面寫 <code>ports: - "3000"</code>（冇指定 host port），Docker 會隨機分配 high port（32768+）。每次 restart 可能變。</p>
+    <p>要固定 port，改做：</p>
+    <pre><code>ports:
+  - "3000:3000"</code></pre>
+
+    <h3>5.3 相對路徑 vs 絕對路徑</h3>
+    <p>Workspace frontend 用 <code>fetch("/api/auth")</code>，即係 browser 會打去：</p>
+    <pre><code>http://&lt;current-host&gt;/api/auth</code></pre>
+    <p>Workspace server 負責將呢啲 request proxy 去 agent backend。如果冇 proxy，就會變成載入 HTML（SPA fallback），login 一定失敗。</p>
+
+    <h2>6. 常用 Debug 指令</h2>
+    <pre><code><span class="comment"># 睇 container 狀態</span>
+docker ps
+
+<span class="comment"># 睇某 container 環境變數</span>
+docker inspect hermes-workspace-ip6f-hermes-workspace-1 \
+  --format='{{range .Config.Env}}{{.}}{{"\n"}}{{end}}}'
+
+<span class="comment"># 入 container 測試</span>
+docker exec -it hermes-workspace-ip6f-hermes-workspace-1 bash
+
+<span class="comment"># 喺 container 內測 API</span>
+curl -s -D - http://localhost:3000/api/auth \
+  -X POST -H "Content-Type: application/json" \
+  -d '{"password":"你的密碼"}'
+
+<span class="comment"># 睇 log</span>
+docker logs hermes-workspace-ip6f-hermes-workspace-1 -f</code></pre>
+
+    <h2>7. 類似問題速查</h2>
+    <table>
+      <tr><th>症狀</th><th>可能原因</th><th>檢查點</th></tr>
+      <tr><td>網頁開唔到</td><td>Firewall / Docker port / container 冇跑</td><td><code>docker ps</code>, Hostinger firewall</td></tr>
+      <tr><td>白屏</td><td>Frontend assets 載入失敗</td><td>Browser DevTools Network tab</td></tr>
+      <tr><td>Login 後彈返出</td><td>Secure Cookie over HTTP</td><td>Response header 嘅 <code>Set-Cookie</code></td></tr>
+      <tr><td>API 401</td><td>Password 錯 / token 過期</td><td>Agent log</td></tr>
+      <tr><td>API return HTML</td><td>Workspace 冇 proxy 去 agent</td><td><code>HERMES_DASHBOARD_URL</code></td></tr>
+    </table>
+
+    <footer>
+      教材由 Hermes Agent 生成 · 對應實際 debug 個案：Hostinger VPS + Hermes Agent + Workspace · 檔案位置：<code>/opt/data/notes/hermes-workspace-debug/</code>
+    </footer>
+  </div>
+
+  <script>
+    document.querySelectorAll('.toggle-header').forEach(h => {
+      h.addEventListener('click', () => h.parentElement.classList.toggle('open'));
+    });
+  </script>
+</body>
+</html>
